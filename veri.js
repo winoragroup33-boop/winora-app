@@ -21,11 +21,11 @@
   const betik = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Bağlantı kurulamadı.')); document.head.append(s); });
   const json = async u => { const r = await fetch(u); if (!r.ok) throw new Error('iddaa.com yanıt vermedi.'); return r.json(); };
 
-  const SUR = {};
   window.V = {
     demo: false,
     simdi: () => Date.now(),
     async basla() {
+      akisLig().catch(() => {});
       await betik('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');
       sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
       const a = await sb.from('ayar').select('deger').eq('anahtar', 'site').maybeSingle(); this.site = a.data ? a.data.deger : '{}';
@@ -110,8 +110,6 @@
     yDestekYanit: (id, yanit) => al(sb.from('destek').update({ yanit }).eq('id', id)),
     ySikayet: () => al(sb.from('sikayet').select('*, k:konu(id,baslik,metin), y:yanit(id,metin)').order('zaman', { ascending: false }).limit(100)),
     ySikayetSil: id => al(sb.from('sikayet').delete().eq('id', id)),
-    // Canlı oran ve skor: iddaa.com'dan yalnızca son sorgudan beri değişenler gelir.
-    async canli(sp, kim) { if (!Object.keys(kim).length) delete SUR[sp]; const d = (await json('https://sportsbookv2.iddaa.com/sportsbook/events?st=' + sp + '&type=1&version=' + (SUR[sp] || 0))).data; SUR[sp] = d.version; return canliCoz(d, sp, kim); },
     // Puan durumu maç sayfası açılınca doğrudan iddaa.com'dan okunur.
     async puanDurumu(id) { const j = await json('https://statisticsv2.iddaa.com/statistics/soccer/standings/' + id); return j.data; },
     // Sunucu iddaa.com'a ulaşamazsa yöneticinin telefonu veriyi taşır.

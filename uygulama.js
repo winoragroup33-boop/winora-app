@@ -107,8 +107,9 @@ const skorY = m => m.ev_gol != null ? `<b>${+m.ev_gol} - ${+m.dep_gol}</b><small
 const sahneM = (m, c = '') => `<div class="shg ${c}">${macSahne(m)}<div class="srt" data-m="${+m.id}" data-c="s">${skorY(m)}</div></div>`;
 
 /* ── kupon fişi ── */
-const bacak = (x, sil) => { const m = x.m || macBul(x.mac) || { ev: 'Maç', dep: '', baslama: 0, ulke: '' }, c = m.durum === 'canli', t = x.durum === 'bekliyor' && c ? sonuc(x.pazar, x.no, m) : null, d = { tuttu: 'Tuttu', yatti: 'Tutmadı', iptal: 'İade' }[x.durum];
-  return `<div class="bac ${x.durum}"><span class="cft">${am(m, 'ev')}${am(m, 'dep')}</span><div><b>${E(m.ev)} - ${E(m.dep)}</b><p>${E(pzAd(x.pazar))}: <b>${E(scAd(x.pazar, x.no))}</b></p><p class="s">${m.ev_gol != null ? `${c ? canliY(m) + ', ' : 'Bitti '}${+m.ev_gol}-${+m.dep_gol}${t === true ? ', şu an tutuyor' : t === false ? ', şu an tutmuyor' : ''}` : m.durum === 'iptal' ? 'Ertelendi' : m.baslama ? gunAd(gunK(m.baslama)) + ' ' + saat(m.baslama) : ''}</p></div><span class="od">${x.durum === 'iptal' ? '1.00' : od(x.oran)}${d ? `<small>${d}</small>` : ''}</span>${sil ? `<button class="yil" data-a="kpsil" data-id="${+x.mac}" aria-label="${E(m.ev)} - ${E(m.dep)} maçını çıkar">${ik('carpi')}</button>` : ''}</div>`; };
+const bacS = (x, m) => { const c = m.durum === 'canli', t = x.durum === 'bekliyor' && c ? sonuc(x.pazar, x.no, m) : null; return `${m.ev_gol != null ? `${c ? canliY(m) + ', ' : 'Bitti '}${+m.ev_gol}-${+m.dep_gol}${t === true ? ', şu an tutuyor' : t === false ? ', şu an tutmuyor' : ''}` : m.durum === 'iptal' ? 'Ertelendi' : m.baslama ? gunAd(gunK(m.baslama)) + ' ' + saat(m.baslama) : ''}`; };
+const bacak = (x, sil) => { const m = x.m || macBul(x.mac) || { ev: 'Maç', dep: '', baslama: 0, ulke: '' }, d = { tuttu: 'Tuttu', yatti: 'Tutmadı', iptal: 'İade' }[x.durum];
+  return `<div class="bac ${x.durum}"><span class="cft">${am(m, 'ev')}${am(m, 'dep')}</span><div><b>${E(m.ev)} - ${E(m.dep)}</b><p>${E(pzAd(x.pazar))}: <b>${E(scAd(x.pazar, x.no))}</b></p><p class="s" data-b="${+m.id}|${E(x.pazar)}|${+x.no}|${x.durum}">${bacS(x, m)}</p></div><span class="od">${x.durum === 'iptal' ? '1.00' : od(x.oran)}${d ? `<small>${d}</small>` : ''}</span>${sil ? `<button class="yil" data-a="kpsil" data-id="${+x.mac}" aria-label="${E(m.ev)} - ${E(m.dep)} maçını çıkar">${ik('carpi')}</button>` : ''}</div>`; };
 
 const KD = { bekliyor: ['Devam ediyor', 'sari'], kazandi: ['Kazandı', ''], kaybetti: ['Kaybetti', 'kir'], iptal: ['İade edildi', ''] };
 const paylas = (b, l, o) => dis('https://t.me/share/url?url=' + encodeURIComponent(BAYI.telegram) + '&text=' + encodeURIComponent(b + '\n' + l.map(x => `${x.m.ev} - ${x.m.dep}: ${pzAd(x.pazar)} ${scAd(x.pazar, x.no)} (${od(x.oran)})`).join('\n') + '\nToplam oran: ' + od(o)), ik('telegram') + 'Paylaş', 'btn ikinci kucuk');
@@ -212,7 +213,7 @@ SY.bulten = () => {
   if (S.gun !== 'fav' && !gs.includes(S.gun)) S.gun = gs[0] || bugun(); if (!sk.some(s => s[0] === S.sekme)) S.sekme = (sk[0] || SEKME[0])[0];
   const ligler = [...new Set(hp.filter(m => !kapali(m) && (S.gun === 'fav' || gunK(m.baslama) === S.gun)).map(m => m.lig))].sort((a, b) => a.localeCompare(b, 'tr')); if (S.lig && !ligler.includes(S.lig)) S.lig = '';
   return bas(sAd('bulten')) + (ST.spor.length > 1 ? sporSer(S.spor) : '') + sek('Gün', [...gs.map(g => [g, `${gunAd(g)} (${say[g]})`]), ['fav', `Favoriler (${hp.filter(m => FAV.has(m.id)).length})`]], S.gun, 'gun', 'g') +
-  `<div class="arac"><input id="ara" type="search" placeholder="Takım veya lig ara" aria-label="Takım veya lig ara" value="${E(S.ara)}"><select id="ligsec" aria-label="Lig"><option value="">Tüm ligler</option>${ligler.map(l => `<option ${l === S.lig ? 'selected' : ''}>${E(l)}</option>`).join('')}</select><button data-a="sirala">${S.saate ? 'Lige göre' : 'Saate göre'}</button></div>${SONUCSUZ.includes(S.spor) ? '<p class="ust">Bu sporun sonuçları otomatik gelmediği için maçlar kupona eklenmiyor, oranları görebilirsin.</p>' : ''}${sk.length > 1 ? `<div class="paz">${sek('Oyun türü', sk, S.sekme, 'sekme', 's')}</div>` : ''}<div id="maclar">${macListe()}</div>`;
+  `<div class="arac"><input id="ara" type="search" placeholder="Takım veya lig ara" aria-label="Takım veya lig ara" value="${E(S.ara)}"><select id="ligsec" aria-label="Lig"><option value="">Tüm ligler</option>${ligler.map(l => `<option ${l === S.lig ? 'selected' : ''}>${E(l)}</option>`).join('')}</select><button data-a="sirala">${S.saate ? 'Lige göre' : 'Saate göre'}</button></div>${SONUCSUZ.includes(S.spor) ? '<p class="ust">Bu sporun sonuçları otomatik gelmediği için maçlar kupona eklenmiyor, oranları görebilirsin.</p>' : ''}${sk.length > 1 ? `<div class="paz">${sek('Oyun türü', sk, S.sekme, 'sekme', 's')}</div>` : ''}${anlS()}<div id="maclar">${macListe()}</div>`;
 };
 const grup = (id, bs, ms, c = '') => { const ac = !S.kap[id]; return `<section class="pn lig"><button class="serit ${c}" data-a="kapat" data-id="${E(id)}" aria-expanded="${ac}">${bs}<small>${ms.length}</small>${ik('asagi')}</button>${ac ? ms.map(macH).join('') : ''}</section>`; };
 function macListe() {
@@ -233,7 +234,7 @@ SY.mac = id => {
 };
 SY.canli = () => {
   const t = MC(), sy = {}; t.forEach(m => { if (m.durum === 'canli') sy[m.spor] = (sy[m.spor] || 0) + 1; }); if (S.cs && !ST.spor.includes(S.cs)) S.cs = 0; const h = S.cs ? t.filter(m => m.spor === S.cs) : t, b = h.filter(m => m.durum === 'canli'), g = {}, cl = {}; b.sort((x, y) => pop(y) - pop(x)).forEach(m => (cl[m.spor] ||= []).push(m)); h.filter(m => m.durum === 'bitti').reverse().forEach(m => (g[gunK(m.baslama)] ||= []).push(m));
-  return bas(sAd('canli'), 'ana') + sek('Spor', [[0, `Hepsi (${t.filter(m => m.durum === 'canli').length})`], ...ST.spor.filter(k => sy[k] || k === S.cs).map(k => [k, `${SPOR[k]} (${sy[k] || 0})`])], S.cs || 0, 'cs', 'k') + (b.length ? ST.spor.filter(k => cl[k]).map(k => grup('canli' + k, `${ik('s' + k)}<span class="ara">${SPOR[k]}</span>`, cl[k], 'spb')).join('') : '<div class="bos"><b>Şu an oynanan maç yok</b>Başlayan maçlar burada görünür.</div>') + Object.entries(g).map(([k, x]) => grup('b' + k, `<span class="ara">${gunAd(k)} biten maçlar</span>`, x)).join('');
+  return bas(sAd('canli'), 'ana') + sek('Spor', [[0, `Hepsi (${t.filter(m => m.durum === 'canli').length})`], ...ST.spor.filter(k => sy[k] || k === S.cs).map(k => [k, `${SPOR[k]} (${sy[k] || 0})`])], S.cs || 0, 'cs', 'k') + anlS() + (b.length ? ST.spor.filter(k => cl[k]).map(k => grup('canli' + k, `${ik('s' + k)}<span class="ara">${SPOR[k]}</span>`, cl[k], 'spb')).join('') : '<div class="bos"><b>Şu an oynanan maç yok</b>Başlayan maçlar burada görünür.</div>') + Object.entries(g).map(([k, x]) => grup('b' + k, `<span class="ara">${gunAd(k)} biten maçlar</span>`, x)).join('');
 };
 SY.populer = () => bas(sAd('populer'), 'ana') + `<p class="ust">Üyelerin en çok kuponuna eklediği seçimler.</p>` + (D.populer.length ? `<section class="pn">${D.populer.map(x => { const m = macBul(x.mac); return m && !m.gizli ? `<article class="pps"><span class="cft">${am(m, 'ev')}${am(m, 'dep')}</span><div class="ara"><b>${E(m.ev)} - ${E(m.dep)}</b><p>${E(pzAd(x.pazar))}, ${gunAd(gunK(m.baslama))} ${saat(m.baslama)}</p><p>${+x.kisi} üye seçti</p></div>${orBtn(m, x.pazar, x.no, scAd(x.pazar, x.no))}</article>` : ''; }).join('')}</section>` : '<div class="bos"><b>Henüz veri yok</b>Üyeler kupon yaptıkça burası dolar.</div>');
 SY.hazir = () => bas(sAd('hazir'), 'ana') + `<div class="fsl">${D.hazir.map(hazirF).join('')}</div>` + (D.hazir.length ? '' : '<div class="bos"><b>Hazır kupon yok</b>Winora ekibinin kuponları burada yayınlanır.</div>') + (yon() ? '<p class="ust">Yeni hazır kupon için bültenden maçları seç, sonra Kupon ekranında "Hazır kupon olarak yayınla"yı kullan.</p>' : '');
@@ -312,10 +313,10 @@ function yonBul(h) { const g = S.yg, sk = MENU().map(x => '#' + x), e = g[g.leng
 function onizleme() {
   const o = $('#onizle'); o.hidden = !V.demo; if (!V.demo) return;
   const r = !D ? 'giris' : yon() ? 'yonetici' : 'uye';
-  o.innerHTML = `Önizleme. Maçlar, oranlar ve armalar 29 Aralık 2026, 21.30 iddaa bülteninden, canlı oranlar 21.46'da kaydedilen gerçek akıştan. Üyeler ve yazılar örnek.<div>${[['uye', 'Üye'], ['yonetici', 'Yönetici'], ['giris', 'Kayıt ekranı']].map(x => `<button data-a="rol" data-r="${x[0]}" aria-pressed="${r === x[0]}">${x[1]}</button>`).join('')}</div>`;
+  o.innerHTML = `${V.arsiv ? "Önizleme. Bu ekran dışarı bağlanamadığı için 29 Aralık 2026, 21.30 iddaa kaydını gösteriyor. Uygulama kendi adresinden açılınca veriler anlık gelir." : "Deneme sürümü. Maçlar, oranlar ve skorlar iddaa.com'dan anlık geliyor."} Üyeler ve yazılar örnek.`+`<div>${[['uye', 'Üye'], ['yonetici', 'Yönetici'], ['giris', 'Kayıt ekranı']].map(x => `<button data-a="rol" data-r="${x[0]}" aria-pressed="${r === x[0]}">${x[1]}</button>`).join('')}</div>`;
 }
 const onceki = () => new Map((D ? D.maclar : []).filter(m => m.durum === 'bekliyor').map(m => [m.id, m.oranlar]));
-const farkBul = e => { if (e.size) D.maclar.forEach(m => { const o = e.get(m.id); if (o && o !== m.oranlar) yonYaz(m.id, o, m.oranlar || {}); }); canliKoru(); };
+const farkBul = e => { canliKoru(); if (e.size) D.maclar.forEach(m => { const o = e.get(m.id); if (o && o !== m.oranlar) yonYaz(m.id, o, m.oranlar || {}); }); };
 async function yukle() { const eo = onceki(); D = await V.ana(); farkBul(eo); genelBul(D.maclar); if (D.ayar.site && D.ayar.site !== S.siteJ) { S.siteJ = D.ayar.site; siteKur(S.siteJ); } kpDenetle(); S.sira.hafta = await V.siralama('hafta'); if (yon()) await yYukle(); }
 
 async function yYukle() { const [uyeler, destek, sikayet] = await Promise.all([V.yUyeler(), V.yDestek(), V.ySikayet()]); S.Y = { uyeler, destek, sikayet }; S.bekleyen = uyeler.filter(u => u.durum === 'bekliyor').length + destek.filter(d => !d.yanit).length + sikayet.length; }
@@ -447,9 +448,9 @@ let sonYol = location.hash; S.yg.push(sonYol || '#ana');
 addEventListener('scroll', () => { if (!document.documentElement.dataset.gec) S.yer[sonYol] = scrollY; }, { passive: true });
 addEventListener('hashchange', () => { sonYol = location.hash; if (sonYol !== '#video') { S.oyna = false; S.vid = null; } S.onceki = true; if (!D) return ciz(); if (yol()[0] === 'konu') S.yanit = null; const y = /^#(ana|bulten|kuponlarim|forum|analiz|yonetim)?$/.test(sonYol) ? S.yer[sonYol] || 0 : 0; gecis(yonBul(sonYol || '#ana'), () => { ciz(); scrollTo(0, y); }); dene(async () => { await sayfaVeri(); if (!yaziyor()) ciz(); canliTik(); }); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.kur = e; });
-const otomatik = () => { if (D && !V.demo && !document.hidden && !H && !yaziyor()) V.ana().then(async d => { if (yaziyor() || !D) return; const eo = onceki(); D = d; farkBul(eo); S.sira.hafta = await V.siralama('hafta'); if (yon()) await yYukle(); if (!yaziyor()) ciz(); }).catch(() => {}); };
+const otomatik = () => { if (D && !V.arsiv && !document.hidden && !H && !yaziyor()) V.ana().then(async d => { if (yaziyor() || !D) return; const eo = onceki(); D = d; farkBul(eo); S.sira.hafta = await V.siralama('hafta'); if (yon()) await yYukle(); if (!yaziyor()) ciz(); }).catch(() => {}); };
 document.addEventListener('pointerdown', e => { const b = e.target.closest('button,a.btn'); if (b && !AZ && !b.disabled && !b.classList.contains('zon')) b.animate([{ scale: 1 }, { scale: .95 }, { scale: 1 }], { duration: 220, easing: 'ease-out' }); }, { passive: true });
-setInterval(otomatik, 90e3); document.addEventListener('visibilitychange', otomatik);
+setInterval(otomatik, 45e3); document.addEventListener('visibilitychange', otomatik);
 
 
 /* ── yazı değiştirme ──
@@ -463,9 +464,9 @@ function yaziUygula(kok) {
 }
 new MutationObserver(l => l.forEach(r => r.addedNodes.forEach(yaziUygula))).observe(document.body, { childList: true, subtree: true });
 
-/* ── canlı oranlar ──
-   Ekranda canlı maç varken iddaa'dan birkaç saniyede bir yalnızca değişenler sorulur ve sayfa yeniden çizilmeden o maçlar güncellenir. */
-const CAN = new Map(), YON = new Map(), CKIM = {}, CBAG = new Map();
+/* ── anlık akış ──
+   Ekrandaki sporlar iddaa.com'a saniyede bir sorulur. Sayfa yeniden çizilmeden yalnızca değişen oran, skor ve kupon satırı yenilenir. */
+const CAN = new Map(), YON = new Map(), CBAG = new Map();
 const yonYaz = (id, eski, yeni) => { for (const k in yeni) yeni[k].forEach((o, i) => { const e = eski && eski[k] && eski[k][i]; if (e && o && e !== o) YON.set(id + '|' + k + '|' + (i + 1), [o > e ? 1 : -1, Date.now()]); }); };
 const yonS = (id, p, no) => { const y = YON.get(id + '|' + p + '|' + no); return y ? (y[0] > 0 ? ' yuk' : ' dus') + (Date.now() - y[1] < 1500 ? ' yeni' : '') : ''; };
 const yonA = s => s.includes('yuk') ? '<span class="gizli"> yükseldi</span>' : s.includes('dus') ? '<span class="gizli"> düştü</span>' : '';
@@ -483,35 +484,84 @@ function cBul(y, sp) {
 }
 function canliUygula(l, sp) {
   const deg = new Set(); let yeni = false;
-  for (const y of l) { const m = cBul(y, sp); if (!m || m.durum === 'bitti' || m.durum === 'iptal') continue; const c = CAN.get(m.id) || {}; if (m.durum === 'bekliyor') { m.durum = 'canli'; yeni = true; if (m.ev_gol == null) { m.ev_gol = 0; m.dep_gol = 0; } }
+  for (const y of l) { const m = cBul(y, sp); if (!m || m.durum === 'bitti' || m.durum === 'iptal') continue; const c = CAN.get(m.id) || {}; if (y.kapandi) { if (c.o) { c.k = Object.fromEntries(Object.keys(c.o).map(k => [k, 1])); deg.add(m.id); } continue; } if (m.durum === 'bekliyor') { m.durum = 'canli'; yeni = true; if (m.ev_gol == null) { m.ev_gol = 0; m.dep_gol = 0; } }
     if (y.o) { yonYaz(m.id, c.o, y.o); c.o = y.o; c.k = y.k || {}; } if (y.s) { c.s = y.s; Object.assign(m, y.s); for (const k of [...D.kuponlar, ...D.hazir]) for (const s of k.secim) if (s.mac === m.id && s.m && s.m !== m && s.m.durum !== 'bitti') Object.assign(s.m, y.s, { durum: 'canli' }); }
     CAN.set(m.id, c); deg.add(m.id); }
   return [deg, yeni];
 }
+const BEK = new Set();
 function canliBas(deg) {
-  document.querySelectorAll('[data-m]').forEach(e => { const id = +e.dataset.m; if (!deg.has(id)) return; const m = macBul(id), c = e.dataset.c; if (!m) return;
+  document.querySelectorAll('#kok [data-m][data-c]').forEach(e => { const id = +e.dataset.m; if (!deg.has(id)) return; const m = macBul(id), c = e.dataset.c; if (!m) return; if (e.matches(':active')) return void BEK.add(id);
     if (c === 's') e.innerHTML = skorY(m); else { const h = c === 'p' ? canliSayfa(m) : macH(m); if (h) e.outerHTML = h; } });
+  document.querySelectorAll('#kok [data-b]').forEach(e => { const [i, p, n, d] = e.dataset.b.split('|'); if (!deg.has(+i)) return; const m = macBul(+i); if (m) e.innerHTML = bacS({ pazar: p, no: +n, durum: d }, m); });
 }
-// Sunucudan gelen liste birkaç saniye geride olabilir; ekrandaki canlı skor geri gitmesin.
-function canliKoru() { for (const [id, c] of CAN) { const m = macBul(id); if (m && c.s && (m.durum === 'canli' || (m.durum === 'bekliyor' && kapali(m)))) Object.assign(m, c.s, { durum: 'canli' }); } }
-let cTik = 0, cHata = 0;
+// Oran düğmesi yerinde yenilenir; parmak düğmenin üzerindeyken dokunma kaybolmaz.
+function oranBas(deg) {
+  document.querySelectorAll('button[data-a=sec]').forEach(b => { const id = +b.dataset.id; if (!deg.has(id)) return; const m = macBul(id), p = b.dataset.p, n = +b.dataset.n; if (!m) return; const o = oranAl(m, p, n), y = kapali(m) ? '' : yonS(id, p, n);
+    b.className = 'o' + y; b.disabled = kapali(m) || !(o > 1) || SONUCSUZ.includes(m.spor); b.lastElementChild.innerHTML = od(o) + yonA(y); });
+  document.querySelectorAll('.scp button[data-a=cipEkle]').forEach(b => { const id = +b.dataset.m; if (!deg.has(id)) return; const o = oranAl(macBul(id), b.dataset.p, +b.dataset.n), x = b.closest('.scp').querySelector('.odb'); if (o > 1 && x) x.textContent = od(o); });
+}
+// Sunucudan gelen liste geride olabilir; ekrandaki oran ve skor eskiye dönmesin.
+const koruM = m => { const s = AK.son.get(m.id), c = CAN.get(m.id); if (m.durum === 'iptal' || m.durum === 'bitti') return; if (s) Object.assign(m, s); else if (c && c.s && (m.durum === 'canli' || kapali(m))) Object.assign(m, c.s, { durum: 'canli' }); else akisMac(m, true); };
+function canliKoru() { D.maclar.forEach(koruM); for (const k of [...D.kuponlar, ...D.hazir]) for (const x of k.secim) if (x.m) { const s = AK.son.get(x.mac), c = CAN.get(x.mac); if (x.m.durum === 'bitti' || x.m.durum === 'iptal') continue; if (s) Object.assign(x.m, s); else if (c && c.s) Object.assign(x.m, c.s, { durum: 'canli' }); } }
+
+let cTik = 0, cHata = 0, cIs = false, sonZ = 0, gecZ = 0, kIs = false, cSon = 0;
+const anlY = () => cHata > 1 ? 'Bağlantı koptu, yeniden deneniyor' : V.arsiv ? 'Kayıt gösteriliyor, canlı değil' : cSon ? 'Anlık, son kontrol ' + fmt(cSon, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Bağlanıyor';
+const anlS = () => `<p class="anl ${cHata > 1 || V.arsiv ? 'kop' : ''}" id="anl"><i class="nokta"></i><span>${anlY()}</span></p>`;
+const anlBas = () => { const e = $('#anl'); if (e) { e.classList.toggle('kop', cHata > 1 || !!V.arsiv); e.lastElementChild.textContent = anlY(); } };
+// Ekranda hangi sporlar varsa onlar sorulur.
+function akisSpor() {
+  const s = new Set(), y = yol()[0], ek = id => { const m = macBul(+id); if (m && m.durum !== 'bitti' && m.durum !== 'iptal') s.add(m.spor); };
+  if (y === 'bulten') s.add(S.spor); if (y === 'ana') s.add(1); if (y === 'canli') D.maclar.forEach(m => { if (m.durum === 'canli' || (m.durum === 'bekliyor' && kapali(m) && V.simdi() - new Date(m.baslama) < 144e5)) s.add(m.spor); });
+  const g = new Set(); document.querySelectorAll('[data-m][data-c],button[data-a=sec],button[data-a=cipEkle],[data-b]').forEach(e => g.add(e.dataset.b ? e.dataset.b.split('|')[0] : e.dataset.m || e.dataset.id)); g.forEach(ek); KP.forEach(x => ek(x.mac));
+  return [...s].filter(k => ST.spor.includes(k));
+}
+const cizilir = () => !yaziyor() && !H && !basili();
+const basili = () => !!document.querySelector('#kok button:active,#kok a:active');
+function akisBas(sp, r) {
+  const deg = new Set(BEK), yapi = new Set(BEK), can = new Set(); BEK.clear(); let yeni = false; const [y, yid] = yol();
+  r.forEach((x, i) => { if (!x) return; const s = sp[i];
+    if (V.yeniMac) { const l = V.yeniMac(s); if (l.length) { D.maclar.push(...l); D.maclar.sort((a, b) => a.baslama < b.baslama ? -1 : a.baslama > b.baslama ? 1 : a.id - b.id); yeni = true; } }
+    for (const m of x.ilk ? D.maclar.filter(m => m.spor === s) : [...x.deg].map(macBul)) { const f = m && akisMac(m); if (f) deg.add(m.id); if (f > 1) yapi.add(m.id); }
+    const [c, z] = canliUygula(x.canli, s); c.forEach(k => can.add(k)); yeni ||= z; });
+  // Saati gelen maç kapanır.
+  const t = V.simdi(); if (gecZ && D.maclar.some(m => { const b = +new Date(m.baslama); return b > gecZ && b <= t; })) yeni = true; gecZ = t;
+  if ((yeni || deg.size) && kpDenetle()) { if (y === 'kupon' && document.activeElement?.id !== 'b-bedel') yeni = true; else if (y === 'kupon' && $('#b-oran')) { $('#b-oran').textContent = od(toplam(KP)); $('#b-kaz').textContent = sayi(Math.round(S.bedel * toplam(KP))); } const k = $('.dip .kp'); if (k) k.outerHTML = kpDugme(y); }
+  if (cizilir() && ((yeni && ['ana', 'bulten', 'canli', 'mac', 'kupon', 'kuponlarim'].includes(y)) || (y === 'mac' && yapi.has(yid)))) ciz();
+  else { if (yeni && y === 'bulten' && $('#maclar')) $('#maclar').innerHTML = macListe(); if (yapi.size) canliBas(yapi); if (deg.size) oranBas(deg); if (can.size) canliBas(can); }
+}
+// Biten maçlar: başlamış ama sonuçlanmamış maçı olan sporlar 10 saniyede bir sorulur.
+async function sonTur() {
+  const g = {}, t = V.simdi(), gun = {}; for (const m of D.maclar) if (m.durum === 'canli' || (m.durum === 'bekliyor' && kapali(m) && t - new Date(m.baslama) < 432e5)) (g[m.spor] ||= new Set()).add(gunK(m.baslama));
+  const l = (await Promise.all(Object.entries(g).flatMap(([s, d]) => KARTAD[s] || s === '137' || s === '153' ? [...d].map(x => akisSon(+s, x).catch(() => [])) : []))).flat(); if (!D) return; let n = 0; const can = new Set();
+  for (const x of l) { const m = macBul(x.i); if (!m || m.durum === 'bitti' || m.durum === 'iptal' || (x.durum === 'canli' && (CAN.get(m.id) || {}).s)) continue; if (m.durum !== x.durum) n++; Object.assign(m, x.s, { durum: x.durum }); can.add(m.id); }
+  if (can.size) { canliKoru(); if (n && cizilir()) ciz(); else canliBas(can); } if (n && V.demo) otomatik();
+}
+async function kartTur() {
+  const l = [...new Set([...document.querySelectorAll('#kok [data-m],#kok [data-b]')].map(e => +(e.dataset.b ? e.dataset.b.split('|')[0] : e.dataset.m)))].map(macBul).filter(m => m && !m.ev_logo && !m.kd && KARTAD[m.spor]).slice(0, 24); if (!l.length) return;
+  kIs = true; try { await Promise.all(l.map(async m => { m.kd = 1; V.kartYaz(m.id, await kartOku(m).then(k => Object.assign(m, k) && k).catch(() => ({}))); })); if (!D) return; genelBul(D.maclar); if (cizilir()) ciz(); else canliBas(new Set(l.map(m => m.id))); } finally { kIs = false; }
+}
 async function canliTik() {
-  clearTimeout(cTik); let ara = 7e3;
+  clearTimeout(cTik); if (cIs) return; cIs = true; const t0 = Date.now(); let ara = 1e3;
   try {
-    if (D && !document.hidden && V.canli) {
-      const el = [...document.querySelectorAll('#kok [data-m]')].map(e => macBul(+e.dataset.m)).filter(m => m && m.durum !== 'bitti' && m.durum !== 'iptal' && kapali(m)), sp = [...new Set(el.map(m => m.spor))].filter(s => CPZ[s]);
-      if (sp.length) { const r = await Promise.all(sp.map(s => V.canli(s, CKIM[s] ||= {}).then(l => canliUygula(l, s)))), deg = new Set(r.flatMap(x => [...x[0]])); if (deg.size && !H) canliBas(deg); } cHata = 0;
+    if (D && D.ben.durum !== 'engelli' && !document.hidden) {
+      if (V.arsiv) { ara = 3e3; const sp = akisSpor().filter(s => CPZ[s]), r = await Promise.all(sp.map(s => V.canli(s).then(l => canliUygula(l, s)))), deg = new Set(r.flatMap(x => [...x[0]])); if (deg.size && D) canliBas(deg); }
+      else {
+        const sp = akisSpor(), cv = new Set(D.maclar.filter(m => m.durum === 'canli').map(m => m.spor)), r = await Promise.allSettled(sp.map(s => akisCek(s, cv.has(s)))); if (D) akisBas(sp, r.map(x => x.value));
+        if (r.length && r.every(x => x.status === 'rejected')) throw r[0].reason; cSon = Date.now(); if (D && t0 - sonZ > 1e4) { sonZ = t0; sonTur().catch(() => {}); } if (D && V.kartYaz && !kIs) kartTur().catch(() => {});
+      }
     }
-  } catch { cHata = Math.min(cHata + 1, 5); ara = 7e3 * 2 ** cHata; }
-  cTik = setTimeout(canliTik, ara);
+    cHata = 0;
+  } catch { cHata = Math.min(cHata + 1, 5); ara = 1e3 * 2 ** cHata; }
+  cIs = false; anlBas(); cTik = setTimeout(canliTik, Math.max(150, ara - (Date.now() - t0)));
 }
 
 /* ── videolar ── Uygulamadan çıkmadan izlenir; bağlantı açılmadan YouTube'dan hiçbir şey yüklenmez. */
-const kapakV = id => V.demo ? `<img class="yer" src="${logoS()}" alt="">` : `<img src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg" alt="" loading="lazy">`;
+const kapakV = id => V.arsiv ? `<img class="yer" src="${logoS()}" alt="">` : `<img src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg" alt="" loading="lazy">`;
 const cerceve = id => `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0" title="Video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 SY.video = () => {
   const l = D.videolar, v = l.find(x => x.id === S.vid) || (S.vid ? { id: S.vid, baslik: '' } : l[0]); if (!v) return bas(sAd('video'), 'ana') + '<div class="bos"><b>Henüz video yok</b>Kanala video yüklendikçe burada görünür.</div>';
-  return bas(sAd('video'), 'ana') + `<section class="izl"><div class="ekr" id="ekr">${S.oyna ? (V.demo ? "<p>Önizleme YouTube'a bağlanamıyor. Kurulu uygulamada video burada oynar.</p>" : cerceve(v.id)) : `<button data-a="izle" data-id="${E(v.id)}" aria-label="Oynat">${kapakV(v.id)}<i>${ik('oynat', 1)}</i></button>`}</div><div class="izb">${v.baslik ? `<h2>${E(v.baslik)}</h2>` : ''}<p class="k s">${v.zaman ? once(v.zaman) : ''}</p><div class="dgs">${dis('https://www.youtube.com/watch?v=' + encodeURIComponent(v.id), "YouTube'da aç", 'btn ikinci kucuk')}${BAYI.youtube ? dis(E(BAYI.youtube) + '?sub_confirmation=1', 'Abone ol', 'btn kucuk') : ''}</div></div></section><section class="pn">${l.filter(x => x.id !== v.id).map(x => `<button class="vst" data-a="izle" data-id="${E(x.id)}"><span class="kare">${kapakV(x.id)}</span><span class="ara"><b>${E(x.baslik)}</b><small>${once(x.zaman)}</small></span></button>`).join('')}</section>`;
+  return bas(sAd('video'), 'ana') + `<section class="izl"><div class="ekr" id="ekr">${S.oyna ? (V.arsiv ? "<p>Önizleme YouTube'a bağlanamıyor. Kurulu uygulamada video burada oynar.</p>" : cerceve(v.id)) : `<button data-a="izle" data-id="${E(v.id)}" aria-label="Oynat">${kapakV(v.id)}<i>${ik('oynat', 1)}</i></button>`}</div><div class="izb">${v.baslik ? `<h2>${E(v.baslik)}</h2>` : ''}<p class="k s">${v.zaman ? once(v.zaman) : ''}</p><div class="dgs">${dis('https://www.youtube.com/watch?v=' + encodeURIComponent(v.id), "YouTube'da aç", 'btn ikinci kucuk')}${BAYI.youtube ? dis(E(BAYI.youtube) + '?sub_confirmation=1', 'Abone ol', 'btn kucuk') : ''}</div></div></section><section class="pn">${l.filter(x => x.id !== v.id).map(x => `<button class="vst" data-a="izle" data-id="${E(x.id)}"><span class="kare">${kapakV(x.id)}</span><span class="ara"><b>${E(x.baslik)}</b><small>${once(x.zaman)}</small></span></button>`).join('')}</section>`;
 };
 Object.assign(A, { izle(b) { S.vid = b.dataset.id; S.oyna = true; if (H) { H.nok = null; hikKapat(); } if (yol()[0] === 'video') { ciz(); scrollTo(0, 0); } else location.hash = 'video'; } });
 canliTik(); document.addEventListener('visibilitychange', () => { if (!document.hidden) canliTik(); });

@@ -1,6 +1,6 @@
 // Önizleme verisi. Maçlar, oranlar, armalar ve formlar iddaa.com'un 29 Aralık 2026, 21.30 bülteninden (ornek-bulten.json); üyeler, tahminler ve forum örnektir.
 window.ORNEK_VERI = () => {
-  const SIMDI = 1798569030e3, S = 60e3, iso = f => new Date(SIMDI - f * S).toISOString();
+  const KAYIT = 1798569030e3, S = 60e3; let canliMi = false; const simdi = () => canliMi ? Date.now() : KAYIT, iso = f => new Date(simdi() - f * S).toISOString();
   let maclar = [], GR = {}, AKIS = [], tik = {};
   const macKur = l => l.map(a => ({ id: a[0], lig: a[1], ulke: a[2], baslama: new Date(a[3] * 1e3).toISOString(), ev: a[4], dep: a[5], populer: a[6], oranlar: a[7], durum: a[8], ev_gol: a[9] ? a[9][0] : null, dep_gol: a[9] ? a[9][1] : null, iy_ev: a[10] ? a[10][0] : null, iy_dep: a[10] ? a[10][1] : null, dakika: a[11],
     ...Object.fromEntries(['ev_logo', 'dep_logo', 'lig_logo'].map((k, i) => [k, GR[a[12 + i]] || null])), ev_form: a[15], dep_form: a[16], spor: a[17] || 1, toplam: a[18] ?? null, donem: a[19] ?? null, gizli: false, one: false }));
@@ -47,15 +47,44 @@ window.ORNEK_VERI = () => {
   const p = x => ({ ...x, p: { rumuz: (uy(x.uye) || { rumuz: 'silinen üye' }).rumuz } });
   const kg = k => { const secim = k.secim.map(a => ({ mac: a[0], pazar: a[1], no: a[2], oran: a[3], durum: a[4], m: mac(a[0]) })); return { hazir: false, ...k, oran: Math.min(Infinity, Math.round(secim.reduce((t, x) => t * x.oran, 1) * 100) / 100), secim }; };
   const kasa = () => +D.ayar.haftalik_puan + D.kuponlar.filter(k => k.uye === ben.id).reduce((t, k) => t - k.bedel + k.kazanc, 0);
+  // Biten maçlara göre deneme kuponlarını sonuçlandırır.
+  const oturt = () => { for (const k of [...D.kuponlar, ...D.hazir]) { if (k.durum !== 'bekliyor') continue; for (const a of k.secim) { const m = mac(a[0]); if (a[4] !== 'bekliyor' || !m) continue; if (m.durum === 'iptal') a[4] = 'iptal'; else if (m.durum === 'bitti') { const r = sonuc(a[1], a[2], m); a[4] = r == null ? 'iptal' : r ? 'tuttu' : 'yatti'; } }
+    if (k.secim.some(a => a[4] === 'yatti')) k.durum = 'kaybetti'; else if (k.secim.every(a => a[4] !== 'bekliyor')) { if (k.secim.every(a => a[4] === 'iptal')) { k.durum = 'iptal'; k.kazanc = k.bedel; } else { k.durum = 'kazandi'; k.kazanc = Math.round(k.bedel * k.secim.reduce((t, a) => t * (a[4] === 'tuttu' ? a[3] : 1), 1)); } } } };
+  // iddaa.com'a ulaşılabiliyorsa örnek kupon, analiz ve konular bugünün gerçek maçlarından kurulur.
+  async function canliKur(b) {
+    await Promise.all([akisLig(), akisCek(1, true)]); canliMi = true; const eski = new Set([3414337, 3414326, 3414317, 3414325]); maclar = macKur(b); kur(); const gec = maclar.filter(m => eski.has(m.id)); maclar = akisSatir(1, []);
+    const gun = [gunK(Date.now() - 864e5), gunK(Date.now())]; for (const g of gun) for (const x of await akisSon(1, g).catch(() => [])) { let m = mac(x.i); if (!m) maclar.push(m = satir(x.i, 1, x.ci, x.d, x.ev, x.dep, 0, {})); Object.assign(m, x.s, { durum: x.durum }); }
+    maclar.push(...gec.filter(m => !mac(m.id)));
+    const P = maclar.filter(m => acikO(m) && m.oranlar.KG && m.oranlar['AU:2.5']).sort((x, y) => pop(y) - pop(x)), F = [...P].sort((x, y) => Math.min(x.oranlar.MS[0], x.oranlar.MS[2]) - Math.min(y.oranlar.MS[0], y.oranlar.MS[2])); if (P.length < 6) throw new Error('Bülten boş');
+    const s = (m, p, n) => [m.id, p, n, m.oranlar[p][n - 1], 'bekliyor'], fv = m => m.oranlar.MS[0] <= m.oranlar.MS[2] ? 1 : 3, ad = m => m.ev + ' - ' + m.dep, o = (m, p, n) => od(m.oranlar[p][n - 1]), yer = m => gunAd(gunK(m.baslama)) + ' ' + saat(m.baslama), [a, c, d, e] = P;
+    D.kuponlar[0].secim = [s(a, 'KG', 1), s(c, 'AU:2.5', 2), s(d, 'MS', fv(d))]; D.hazir[0].secim = [s(a, 'AU:2.5', 2), s(c, 'KG', 1), s(e, 'MS', fv(e))]; D.hazir[0].baslik = 'Günün kuponu'; D.hazir[1].baslik = 'Favoriler kuponu'; D.hazir[1].secim = F.filter(m => m.oranlar.MS[fv(m) - 1] >= 1.2).slice(0, 4).map(m => s(m, 'MS', fv(m)));
+    D.populer = P.slice(0, 8).map((m, i) => ({ mac: m.id, pazar: ['KG', 'MS', 'AU:2.5'][i % 3], no: [1, fv(m), 2][i % 3], kisi: [41, 37, 33, 28, 24, 19, 17, 12][i] })); D.ayar.gunun_maci = String(a.id);
+    D.ayar.one_cikan = JSON.stringify(await akJ('https://contentv2.iddaa.com/slider/getbanner?spotType=WEB_SLIDER').then(x => x.sliderBannerList.map(z => z.ep && z.ep.e && z.ep.e.i).filter(Boolean)).catch(() => P.slice(0, 5).map(m => m.id)));
+    const yz = (i, baslik, metin, m, p, n) => Object.assign(D.icerik[i], { baslik, metin, mac: m.id, m, pazar: p, no: n, oran: m.oranlar[p][n - 1] });
+    yz(1, ad(a) + ': gol iki kalede de aranır', `Karşılıklı gol var ${o(a, 'KG', 1)}. Taraf seçmek yerine iki takımın da gol bulmasını tercih ediyorum.`, a, 'KG', 1); yz(3, ad(c) + ': üst tarafındayım', `2.5 üst ${o(c, 'AU:2.5', 2)}. Kimin attığına bakmıyor, bu maçta bana daha yakın duruyor.`, c, 'AU:2.5', 2); yz(5, ad(d) + ': favoride kalıyorum', `Maç sonucu ${o(d, 'MS', fv(d))}. Handikaba girmeden düz favori.`, d, 'MS', fv(d));
+    D.icerik[0].metin = 'Bugünün öne çıkan maçı ' + ad(a) + '. Kuponu erkenden hazırlayın.'; Object.assign(D.duyurular[0], { baslik: 'Günün Maçı: ' + ad(a), metin: `Maç ${yer(a)}. Bütün seçenekleri bültende bulabilirsiniz.` });
+    Object.assign(D.konular[0], { baslik: ad(a) + ' için ne düşünüyorsunuz?', metin: `KG Var ${o(a, 'KG', 1)} bana mantıklı duruyor. Siz ne oynarsınız?` }); Object.assign(D.konular[1], { baslik: 'Bugün hangi maçlar gollü geçer?', metin: `${ad(c)} üst ${o(c, 'AU:2.5', 2)} açılmış. Alternatif arıyorum.` });
+    [[1, `Beraberlik ${o(a, 'MS', 2)}. Risk seven denesin.`], [2, 'KG Var ile bir üst birleştirdim, bakalım.'], [3, ad(d) + ' da olabilir.'], [4, ad(e) + ' karşılıklı gol bekliyorum.']].forEach(([i, t]) => D.yanitlar[i].metin = t);
+    // Öteki sporlar arkadan yüklenir; ilk ekran beklemez.
+    Promise.allSettled(ST.spor.filter(k => k !== 1).map(k => akisCek(k, true).then(() => maclar.push(...akisSatir(k, maclar))))).then(() => otomatik());
+  }
   return {
-    demo: true, simdi: () => SIMDI,
+    demo: true, arsiv: true, simdi,
     rol(r) { yon = r === 'yonetici'; ben = uyeler[0]; ben.rol = yon ? 'yonetici' : 'uye'; ben.durum = 'onayli'; },
-    async basla() { const [b, g, k] = await Promise.all(['bulten', 'gorsel', 'canli'].map(async x => (await fetch(`ornek-${x}.json`)).json())); GR = g; AKIS = k; maclar = macKur(b); kur(); this.site = D.ayar.site; return true; },
+    async basla() {
+      const dosya = async x => (await fetch(`ornek-${x}.json`)).json(), b = await dosya('bulten');
+      try { await canliKur(b); this.arsiv = false; }
+      catch (e) { console.warn("Canlı bülten açılamadı:", e.message); canliMi = false; AK.sp = {}; const [g, k] = await Promise.all(['gorsel', 'canli'].map(dosya)); GR = g; AKIS = k; maclar = macKur(b); kur(); }
+      this.site = D.ayar.site; return true;
+    },
+    // Sunucusuz çalışırken akıştaki yeni maçlar listeye buradan eklenir.
+    yeniMac(sp) { if (!canliMi) return []; const l = akisSatir(sp, maclar); maclar.push(...l); return kul(l); },
+    kartYaz(id, k) { const m = mac(id); if (m) Object.assign(m, k, { kd: 1 }); },
     async giris() { this.rol('uye'); },
     async kayit(k) { const u = { id: 'y' + nid++, ...k, durum: 'bekliyor', listede: false, rol: 'uye', susturuldu: false, kayit: iso(0), takim: '' }; delete u.sifre;
       if (uyeler.some(x => x.rumuz === k.rumuz)) H('Bu rumuz alınmış, başka bir tane seç.'); uyeler.unshift(u); ben = u; },
     async cikis() { }, async sifre() { },
-    async ana() { return kul({ ben, ayar: D.ayar, maclar, vitrin: D.vitrin, kuponlar: D.kuponlar.filter(k => k.uye === ben.id).map(kg), editorler: D.editorler.map(e => ({ ...e, benim: yon })), icerik: D.icerik, ibegeni: D.ibegeni, hazir: D.hazir.map(kg), kasa: kasa(), populer: D.populer, duyurular: D.duyurular, videolar: D.videolar, destek: D.destek.filter(d => d.uye === ben.id), begeni: ben.id === 'u1' ? D.begeni : [] }); },
+    async ana() { if (canliMi) { maclar.forEach(koruM); oturt(); } return kul({ ben, ayar: D.ayar, maclar, vitrin: D.vitrin, kuponlar: D.kuponlar.filter(k => k.uye === ben.id).map(kg), editorler: D.editorler.map(e => ({ ...e, benim: yon })), icerik: D.icerik, ibegeni: D.ibegeni, hazir: D.hazir.map(kg), kasa: kasa(), populer: D.populer, duyurular: D.duyurular, videolar: D.videolar, destek: D.destek.filter(d => d.uye === ben.id), begeni: ben.id === 'u1' ? D.begeni : [] }); },
     async siralama(d) { let s = 0; return (LIG[d] || LIG.ay).filter(a => uy(a[0]) && uy(a[0]).durum === 'onayli').map(a => ({ sira: ++s, id: a[0], rumuz: uy(a[0]).rumuz, takim: '', net: a[1], tutan: a[2], toplam: a[3] })); },
     async kuponYap(l, bedel, hazir, baslik) {
       if (!l.length) H('Kupon boş.'); if (l.length > 15) H('Kuponda 1 ile 15 arasında maç olmalı.');
@@ -89,16 +118,16 @@ window.ORNEK_VERI = () => {
     async yOnayla() { const l = uyeler.filter(u => u.listede && ['bekliyor', 'cikti'].includes(u.durum)); l.forEach(u => u.durum = 'onayli'); return l.length; },
     async yCikanlar() { const l = uyeler.filter(u => !u.listede && u.durum === 'onayli' && u.rol === 'uye'); l.forEach(u => u.durum = 'cikti'); return l.length; },
     async ySifre() { }, async yUye(id, p) { if (p.sil) { uyeler.splice(uyeler.findIndex(u => u.id === id), 1); return; } const u = uy(id); ['ad', 'telefon', 'rumuz', 'rol'].forEach(k => { if (p[k] != null) u[k] = p[k]; }); },
-    async yMac(id, p) { const m = mac(id); ['gizli', 'one'].forEach(k => { if (k in p) m[k] = p[k]; }); if (p.durum === 'bitti') { if (new Date(m.baslama) > SIMDI) H('Maç henüz başlamadı.'); Object.assign(m, { durum: 'bitti', ev_gol: p.ev, dep_gol: p.dep, iy_ev: p.iyEv, iy_dep: p.iyDep }); } if (p.durum === 'iptal') m.durum = 'iptal'; },
+    async yMac(id, p) { const m = mac(id); ['gizli', 'one'].forEach(k => { if (k in p) m[k] = p[k]; }); if (p.durum === 'bitti') { if (new Date(m.baslama) > simdi()) H('Maç henüz başlamadı.'); Object.assign(m, { durum: 'bitti', ev_gol: p.ev, dep_gol: p.dep, iy_ev: p.iyEv, iy_dep: p.iyDep }); } if (p.durum === 'iptal') m.durum = 'iptal'; },
     async yVitrin(id, p) { if (id) Object.assign(D.vitrin.find(v => v.id === id), p); else D.vitrin.push({ id: nid++, baslik: '', yazi: '', dugme: '', link: '', renk: '#0a7a4b', gorsel: null, sira: D.vitrin.length + 1, acik: true, ...p }); D.vitrin.sort((a, b) => a.sira - b.sira); },
     async yVitrinSil(id) { D.vitrin = D.vitrin.filter(v => v.id !== id); },
     async canli(sp) { const n = tik[sp] = ((tik[sp] ?? -1) + 1) % AKIS.length; return AKIS[n][sp] || []; },
-    async puanDurumu() { return null; },
+    async puanDurumu(id) { return canliMi ? akJ(STT + 'statistics/soccer/standings/' + id) : null; },
     async yAyar(a, d) { D.ayar[a] = String(d); },
     async yDuyuru(baslik, metin, t) { D.duyurular.unshift({ id: nid++, baslik, metin, zaman: iso(0) }); return t ? 'onizleme' : 'yayinda'; },
     async yDuyuruSil(id) { D.duyurular = D.duyurular.filter(d => d.id !== id); },
     async yDestek() { return kul(D.destek); }, async yDestekYanit(id, y) { D.destek.find(d => d.id === id).yanit = y; },
     async ySikayet() { return kul(D.sikayet); }, async ySikayetSil(id) { D.sikayet = D.sikayet.filter(s => s.id !== id); },
-    async yVeri() { H('Önizlemede canlı veri çekilmez.'); }
+    async yVeri() { if (!canliMi) H('Önizlemede canlı veri çekilmez.'); return maclar.filter(m => !kapali(m)).length; }
   };
 };
