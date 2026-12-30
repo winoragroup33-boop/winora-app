@@ -177,11 +177,14 @@ const ULK = { england: 'gb-eng', scotland: 'gb-sct', wales: 'gb-wls', ingiltere:
 const ulkeB = ad => { const k = ad.replace(/\s*\([^)]*\)/g, '').replace(/\s+U ?\d\d$/, '').trim(), u = ULK[k.toLocaleLowerCase('tr')] || ULK[k.toLowerCase()]; return u && 'bayrak/' + u + '.svg'; };
 // E-futbolda takım adı "Real Madrid (Lorenzo)" gelir; arma parantezsiz adla büyük liglerde aranır.
 const armaB = (ad, ulke) => { const k = ad.replace(/\s*\([^)]*\)\s*$/, ''); const b = ulkeB(ad); if (b) return { ...ARMA(ad, ulke), url: b }; if (!/^(EAL|GTL|NXL|INT)$/.test(ulke) || k === ad) return ARMA(ad, ulke); for (const u of ['ES', 'GB', 'IT', 'DE', 'FR', 'TR', 'PT', 'NL']) { const y = ARMA(k, u); if (y.url) return y; } return ARMA(k, ulke); };
-const am = (m, t, c = '') => { const y = armaB(m[t], m.ulke), u = logoU(m, t) || y.url; return `<span class="ar ${c}" aria-hidden="true">${u ? `<img src="${E(u)}" alt="" loading="lazy" data-ar="${E(m[t])}" data-u="${E(m.ulke)}">` : kalkan(m[t], y.renk)}</span>`; };
+// Bir kez yüklenen görsel sonraki çizimlerde beklemeden basılır, boş görünüp gelmez.
+const YUKLU = new Set(); document.addEventListener('load', e => { if (e.target.tagName === 'IMG') YUKLU.add(e.target.getAttribute('src')); }, true);
+const tembel = u => YUKLU.has(u) ? 'decoding="sync"' : 'loading="lazy"';
+const am = (m, t, c = '') => { const y = armaB(m[t], m.ulke), u = logoU(m, t) || y.url; return `<span class="ar ${c}" aria-hidden="true">${u ? `<img src="${E(u)}" alt="" ${tembel(u)} data-ar="${E(m[t])}" data-u="${E(m.ulke)}">` : kalkan(m[t], y.renk)}</span>`; };
 document.addEventListener('error', e => { const i = e.target; if (i.matches?.('.by,.lgo')) return i.remove(); if (!i.dataset?.ar) return; const y = ARMA(i.dataset.ar, i.dataset.u); if (y.url && !i.src.endsWith(y.url)) i.src = y.url; else i.outerHTML = kalkan(i.dataset.ar, y.renk); }, true);
 // iddaa.com çoğu lige aynı genel simgeyi veriyor; öyleyse ülke bayrağı daha çok şey anlatır.
 const GENEL = new Set(), genelBul = l => { const g = {}; l.forEach(m => m.lig_logo && (g[m.lig_logo] ||= new Set()).add(m.lig)); for (const k in g) if (g[k].size > 3) GENEL.add(k); };
-const lgR = (l, ulke, logo, sp) => { const u = GENEL.has(logo) ? null : guvenli(logo); if (!u && /un\.svg$/.test(BAYRAK(l, ulke))) return `<span class="by int">${ik('s' + (sp || 1))}</span>`; return `<img class="${u ? 'lgo' : 'by'}" src="${E(u || BAYRAK(l, ulke))}" alt="" loading="lazy">`; };
+const lgR = (l, ulke, logo, sp) => { const u = GENEL.has(logo) ? null : guvenli(logo); if (!u && /un\.svg$/.test(BAYRAK(l, ulke))) return `<span class="by int">${ik('s' + (sp || 1))}</span>`; return `<img class="${u ? 'lgo' : 'by'}" src="${E(u || BAYRAK(l, ulke))}" alt="" ${tembel(u || BAYRAK(l, ulke))}>`; };
 const form = f => f ? `<span class="frm" role="img" aria-label="Son maçlar: ${[...f].map(x => ({ G: 'galibiyet', B: 'beraberlik', M: 'mağlubiyet' }[x])).join(', ')}">${[...f].map(x => /[GBM]/.test(x) ? `<i class="${x}">${x}</i>` : '').join('')}</span>` : '';
 
 /* Takım rengi armanın baskın renginden okunur ve saklanır. Sarı koyulaşınca hakiye döndüğü için geri planda kalır. */

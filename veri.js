@@ -6,7 +6,7 @@
   let sb, ben, onbellek = new Map(), sonG = null, ed = null, edZ = 0, vt = null;
   const posta = t => t + '@uye.winoratw.com';
   const CEVIRI = [
-    [/invalid login/i, 'Telefon numarası veya şifre yanlış.'],
+    [/invalid login/i, 'Kullanıcı adı, telefon veya şifre yanlış.'],
     [/already registered|already been registered/i, 'Bu numarayla zaten bir hesap var. Giriş yap.'],
     [/database error/i, 'Kayıt tamamlanamadı. Bilgileri kontrol edip tekrar dene.'],
     [/row-level security/i, 'Bunun için onaylı bayi üyesi olman gerekiyor.'],
@@ -33,7 +33,7 @@
       ben = data.session && data.session.user.id;
       return !!ben;
     },
-    async giris(tel, sifre) { const d = await al(sb.auth.signInWithPassword({ email: posta(tel), password: sifre })); ben = d.user.id; },
+    async giris(kim, sifre) { const d = await al(sb.auth.signInWithPassword({ email: posta(kim), password: sifre })); ben = d.user.id; },
     async kayit(k) {
       if (!await rpc('rumuz_bos_mu', { r: k.rumuz })) throw new Error('Bu rumuz alınmış, başka bir tane seç.');
       const d = await al(sb.auth.signUp({ email: posta(k.telefon), password: k.sifre,
@@ -51,12 +51,13 @@
       const KS = '*, secim(*, m:mac(id,lig,ulke,baslama,ev,dep,durum,ev_gol,dep_gol,iy_ev,iy_dep,dakika,spor,toplam,donem,ev_logo,dep_logo,lig_logo))';
       const IA = 'id,editor,tur,baslik,metin,video,mac,pazar,no,oran,durum,begeni_sayi,zaman,gorsel_var, m:mac(id,lig,ulke,baslama,ev,dep,durum,ev_gol,dep_gol,iy_ev,iy_dep,dakika,spor,toplam,donem,ev_logo,dep_logo,lig_logo)';
       if (!ed || Date.now() - edZ > 3e5) { ed = await rpc('editorler'); edZ = Date.now(); vt = await al(sb.from('vitrin').select('*').order('sira')); }
-      const [u, p, ayar, icerik, ibegeni, m0, kuponlar, hazir, kasa, populer, duyurular, videolar, destek, begeni] = await Promise.all([
-        al(sb.from('uye').select('*').eq('id', ben).maybeSingle()), al(sb.from('profil').select('*').eq('id', ben).maybeSingle()), al(sb.from('ayar').select('*')),
+      const [u, p, ayar, icerik, ibegeni, m0, kuponlar, hazir, yz, kasa, kulup, populer, duyurular, videolar, destek, begeni] = await Promise.all([
+        al(sb.from('uye').select('*').eq('id', ben).maybeSingle()), al(sb.from('profil').select('id,rumuz,takim').eq('id', ben).maybeSingle()), al(sb.from('ayar').select('*')),
         al(sb.from('icerik').select(IA).order('zaman', { ascending: false }).limit(60)), al(sb.from('icerik_begeni').select('icerik').eq('uye', ben)), macSayfa(0),
         al(sb.from('kupon').select(KS).eq('uye', ben).eq('hazir', false).order('zaman', { ascending: false }).limit(60)),
-        al(sb.from('kupon').select(KS).eq('hazir', true).order('zaman', { ascending: false }).limit(8)),
-        rpc('kasam'), rpc('populer'),
+        al(sb.from('kupon').select(KS).eq('hazir', true).is('yz', null).order('zaman', { ascending: false }).limit(8)),
+        al(sb.from('kupon').select(KS).not('yz', 'is', null).order('zaman', { ascending: false }).order('id').limit(45)),
+        rpc('kasam'), rpc('kulup'), rpc('populer'),
         al(sb.from('duyuru').select('*').order('zaman', { ascending: false }).limit(20)),
         al(sb.from('video').select('*').order('zaman', { ascending: false }).limit(30)),
         al(sb.from('destek').select('*').eq('uye', ben).order('zaman', { ascending: false }).limit(20)),
@@ -66,17 +67,29 @@
       let yeni = m0; for (let i = 1; yeni.length === i * 1000; i++) yeni = yeni.concat(await macSayfa(i));
       for (const m of yeni) { onbellek.set(m.id, m); if (!sonG || m.guncel > sonG) sonG = m.guncel; }
       const maclar = [...onbellek.values()].sort((a, b) => a.baslama < b.baslama ? -1 : a.baslama > b.baslama ? 1 : a.id - b.id);
-      return { ben: { ...p, ...u }, ayar: Object.fromEntries(ayar.map(a => [a.anahtar, a.deger])), maclar, vitrin: vt, editorler: ed, icerik, ibegeni: ibegeni.map(x => x.icerik), kuponlar, hazir, kasa, populer, duyurular, videolar, destek, begeni: begeni.map(b => b.konu) };
+      return { ben: { ...p, ...u }, ayar: Object.fromEntries(ayar.map(a => [a.anahtar, a.deger])), maclar, vitrin: vt, editorler: ed, icerik, ibegeni: ibegeni.map(x => x.icerik), kuponlar, hazir, yz, kasa, kulup, populer, duyurular, videolar, destek, begeni: begeni.map(b => b.konu) };
     },
     siralama: d => rpc('siralama', { p_donem: d }),
     kuponYap: (secim, bedel, hazir, baslik) => rpc('kupon_yap', { p_secim: secim, p_bedel: bedel, p_hazir: !!hazir, p_baslik: baslik || null }),
     kuponSil: id => al(sb.from('kupon').delete().eq('id', id)),
     async gorsel(id) { const r = await al(sb.from('icerik').select('gorsel').eq('id', id).maybeSingle()); return r && r.gorsel; },
+    fotolar: ids => al(sb.from('profil').select('id,foto').in('id', ids.slice(0, 100)).not('foto', 'is', null)),
+    fotoKaydet: u => rpc('foto_kaydet', { p_foto: u }),
+    kulPaylas: p => rpc('kulup_paylas', { p }),
+    kulBegen: (id, ac) => al(ac ? sb.from('paylasim_begeni').insert({ paylasim: id, uye: ben }) : sb.from('paylasim_begeni').delete().eq('paylasim', id).eq('uye', ben)),
+    kulSil: id => rpc('kulup_kaldir', { p_id: id }),
+    kulLider: d => rpc('kulup_lider', { p_donem: d }),
+    karne: id => rpc('editor_karne', { p_id: id }),
+    sorular: (mac, ed) => rpc('sorular', { p_mac: mac, p_editor: ed }),
+    soruSor: p => rpc('soru_sor', { p }),
+    soruYanit: (id, y) => rpc('soru_yanitla', { p_id: id, p_yanit: y }),
+    soruSil: id => rpc('soru_sil', { p_id: id }),
     async takip(e, ac) { await al(ac ? sb.from('takip').insert({ editor: e, uye: ben }) : sb.from('takip').delete().eq('editor', e).eq('uye', ben)); ed = null; },
     icerikBegen: (id, ac) => al(ac ? sb.from('icerik_begeni').insert({ icerik: id, uye: ben }) : sb.from('icerik_begeni').delete().eq('icerik', id).eq('uye', ben)),
     icerikEkle: p => rpc('icerik_ekle', { p }),
-    async icerikSil(id) { await al(sb.from('icerik').delete().eq('id', id)); ed = null; },
+    async icerikSil(id) { const r = await al(sb.from('icerik').delete().eq('id', id).select('id')); if (!r || !r.length) throw new Error('Maçı başlayan tahmin silinemez.'); ed = null; },
     async editorKaydet(id, p) { ed = null; return rpc('editor_kaydet', { p_id: id, p }); },
+    yHesap: (k, s, e) => rpc('yonetim_hesap', { p_kullanici: k, p_sifre: s, p_editor: e }),
     editorBagla: (id, tel) => rpc('editor_bagla', { p_id: id, p_telefon: tel }),
     async editorSil(id) { await al(sb.from('editor').delete().eq('id', id)); ed = null; },
     konular: () => al(sb.from('konu').select('*, p:profil!konu_uye_fkey(rumuz)').order('sabit', { ascending: false }).order('son', { ascending: false }).limit(100)),

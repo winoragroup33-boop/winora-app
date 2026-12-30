@@ -1,14 +1,14 @@
 // Yönetim panelinden değiştirilebilen her şeyin varsayılanı. Değişiklikler veritabanındaki "site" ayarında durur, yalnızca farklar saklanır.
 const SITE0 = {
-  ad: 'WinoraTV', logo: '', renk: '#0a7a4b', vurgu: '#ffd21f', zemin: '#e8ecef', kose: 10, yazi: 'Archivo', tema: 'acik',
+  ad: 'WinoraTV', logo: '', renk: '#14110b', vurgu: '#f7bf22', zemin: '#eceae5', kose: 10, yazi: 'Archivo', tema: 'acik',
   bayi: { no: '305675', uyeOl: 'https://www.iddaa.com/uye-ol/305675', tel: '0850 242 37 33', posta: 'winoragroup33@gmail.com', site: 'https://winoratw.com/', unvan: 'Winora Group Yazılım ve Danışmanlık Ltd. Şti.', yer: 'Yenişehir / Mersin' },
   sosyal: { youtube: 'https://www.youtube.com/@Winoratvv', instagram: 'https://www.instagram.com/winoratv', telegram: 'https://t.me/winoratw' },
-  bolum: [['spor', 1], ['hikaye', 1], ['vitrin', 1], ['ligler', 1], ['one', 1], ['kupon', 1], ['analiz', 1], ['siralama', 1], ['hazir', 1], ['video', 1], ['forum', 1], ['duyuru', 1], ['sosyal', 1]],
-  bolumAd: {}, menu: ['ana', 'bulten', 'analiz', 'kuponlarim'], menuAd: {},
-  serit: ['canli', 'video', 'populer', 'hazir', 'siralama', 'forum', 'bayi'],
+  bolum: [['spor', 1], ['hikaye', 1], ['vitrin', 1], ['ligler', 1], ['one', 1], ['topluluk', 1], ['yz', 1], ['kupon', 1], ['analiz', 1], ['siralama', 1], ['hazir', 1], ['video', 1], ['forum', 1], ['duyuru', 1], ['sosyal', 1]],
+  bolumAd: {}, menu: ['ana', 'bulten', 'kuponlarim', 'topluluk'], menuAd: {},
+  serit: ['canli', 'analiz', 'oran', 'video', 'populer', 'hazir', 'siralama', 'bayi'],
   spor: [1, 2, 137, 153, 23, 5, 16, 4, 6, 117],
   oyun: ['ana', 'hms', 'cs', 'kg', 'tg', 'iy', 'au'], ligGizli: [], ligOne: [], logolar: {},
-  kupon: { enAzPuan: 10, enAzMac: 1, enCokMac: 15 },
+  kupon: { enAzPuan: 100, enAzMac: 1, enCokMac: 15, canli: 1 },
   kategori: { mac: 'Maç yorumu', genel: 'Genel', soru: 'Soru' },
   metin: {}, kural: '', kvkk: '', sorumlu: '18 yaşından küçükler iddaa oynayamaz. Bütçeni aşma, kaybını kovalamak için oynama.'
 };
@@ -27,7 +27,7 @@ function siteKur(json) {
   ST.bolum = [...ST.bolum.filter(b => SITE0.bolum.some(x => x[0] === b[0])), ...SITE0.bolum.filter(x => !ST.bolum.some(b => b[0] === x[0]))];
   Object.assign(BAYI, ST.bayi, ST.sosyal);
   const s = document.documentElement.style, k = koyult(ST.renk);
-  s.setProperty('--ana', k); s.setProperty('--sari', ST.vurgu); s.setProperty('--sariink', parlak(ST.vurgu) > .3 ? '#1b1700' : '#ffffff'); s.setProperty('--zeminA', ST.zemin); s.setProperty('--k', ST.kose + 'px'); s.setProperty('--yazi', `"${ST.yazi}"`);
+  s.setProperty('--ana', k); s.setProperty('--sari', ST.vurgu); s.setProperty('--sariink', parlak(ST.vurgu) > .3 ? '#1b1400' : '#ffffff'); s.setProperty('--zeminA', ST.zemin); s.setProperty('--k', ST.kose + 'px'); s.setProperty('--yazi', `"${ST.yazi}"`);
   document.getElementById('yz')?.remove(); if (ST.yazi !== 'Archivo') { const l = document.createElement('link'); l.id = 'yz'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + ST.yazi.replace(/ /g, '+') + ':wght@400;500;600;700;800&display=swap'; document.head.append(l); }
   document.title = ST.ad; document.querySelector('meta[name=theme-color]').content = k;
   if (!depo.al('w-tema4')) document.documentElement.dataset.tema = ['acik', 'koyu', 'oto'].includes(ST.tema) ? ST.tema : 'acik';
